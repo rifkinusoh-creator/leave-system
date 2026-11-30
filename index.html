@@ -33,6 +33,7 @@ button.s{min-height:32px;padding:3px 10px;font-size:13px}button.d{color:var(--ba
 th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}th{color:var(--mut);font-weight:500;font-size:13px}td.r{white-space:normal;min-width:160px}
 .tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;border:1px solid var(--c);color:var(--c)}
 .empty{color:var(--mut);padding:10px 2px}
+.dk{display:inline-flex;align-items:center;gap:3px;margin:0 8px 0 0;color:var(--ink)}.dk input{width:auto;min-height:0}
 #login{max-width:380px;margin:60px auto}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
 [hidden]{display:none!important}
@@ -83,7 +84,7 @@ import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUser
 import {getFirestore,doc,getDoc,setDoc,onSnapshot,collection} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ===== วาง firebaseConfig ของคุณตรงนี้ (Firebase Console > Project settings > Your apps) ===== */
-const firebaseConfig = {
+const firebaseConfig={
   apiKey: "AIzaSyAMO28xrPoPDCuPNURFPN6uVfvbmAS2qPY",
   authDomain: "worker-leave-app.firebaseapp.com",
   projectId: "worker-leave-app",
@@ -114,6 +115,9 @@ function alCalc(u,y){
 }
 const remaining=(u,t,y)=>t==="AL"?alCalc(u,y).rem:QUOTA[t]?QUOTA[t]-usedH(u,t,y):Infinity;
 const canWrite=u=>u===S.me||S.admin;
+const offOf=u=>{const e=S.emps[u];return e&&typeof e.off==="string"?e.off:(S.cfg.off||"")};
+const DN=["อา","จ","อ","พ","พฤ","ศ","ส"];
+const dayBoxes=(attr,off)=>DN.map((n,i)=>`<label class="dk"><input type="checkbox" ${attr} value="${i}" ${off.includes(String(i))?"checked":""}>${n}</label>`).join("");
 
 function renderBal(){
   const u=S.view,y=S.year,a=alCalc(u,y),c=(t,k,v,d)=>`<div class="b" style="--c:var(--${t})"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
@@ -132,18 +136,20 @@ function renderAdmin(){
   const ids=Object.keys(S.emps);
   box.innerHTML=`<h2>ตั้งค่าสำหรับผู้ดูแล</h2>
   <div class="two"><div><label for="ar">เรท AL (ปีงาน:วันต่อเดือน คั่นด้วยจุลภาค)</label><input id="ar" value="${esc((S.cfg.rates||[]).map(r=>r.from+":"+r.perMonth).join(", "))}" placeholder="เช่น 0:1, 3:1.25, 5:1.5"></div>
-  <div><label for="ao">วันหยุดประจำสัปดาห์ (ไม่นับเป็นวันลา)</label><select id="ao"><option value="0">วันอาทิตย์</option><option value="06">เสาร์–อาทิตย์</option><option value="">ไม่มี</option></select></div></div>
+  <div><label for="ao">วันหยุดเริ่มต้น (ใช้กับพนักงานที่ยังไม่ได้ตั้งเฉพาะคน)</label><select id="ao"><option value="0">วันอาทิตย์</option><option value="06">เสาร์–อาทิตย์</option><option value="">ไม่มี</option></select></div></div>
   <div style="margin:10px 0"><button class="p" id="saveCfg">บันทึกการตั้งค่า</button></div>
   <h2 style="margin-top:16px">เพิ่มพนักงานใหม่</h2>
   <div class="two"><div class="row"><div><label for="nn">ชื่อ-นามสกุล</label><input id="nn"></div><div><label for="ns">วันเริ่มงาน</label><input id="ns" type="date"></div></div>
   <div class="row"><div><label for="ni">รหัสพนักงาน (หรืออีเมล)</label><input id="ni"></div><div><label for="np">รหัสผ่านเริ่มต้น (6 ตัวขึ้นไป)</label><input id="np"></div></div></div>
+  <label>วันหยุดประจำสัปดาห์ของพนักงานคนนี้ (ไม่นับเป็นวันลา)</label><div>${dayBoxes("data-no","0")}</div>
   <div style="margin:10px 0"><button class="p" id="addEmp">สร้างบัญชีพนักงาน</button></div>
-  <h2 style="margin-top:16px">พนักงานทั้งหมด</h2><div class="scroll"><table><tr><th>รหัส</th><th>ชื่อ</th><th>วันเริ่มงาน</th><th></th></tr>${ids.map(id=>`<tr><td>${esc(S.emps[id].loginId||"")}</td><td><input data-n="${esc(id)}" value="${esc(S.emps[id].name)}"></td><td><input type="date" data-s="${esc(id)}" value="${esc(S.emps[id].start||"")}"></td><td><button class="s" data-sv="${esc(id)}">บันทึก</button></td></tr>`).join("")||'<tr><td class="empty">ยังไม่มีพนักงาน</td></tr>'}</table></div>`;
+  <h2 style="margin-top:16px">พนักงานทั้งหมด</h2><div class="scroll"><table><tr><th>รหัส</th><th>ชื่อ</th><th>วันเริ่มงาน</th><th>วันหยุดประจำสัปดาห์</th><th></th></tr>${ids.map(id=>`<tr><td>${esc(S.emps[id].loginId||"")}</td><td><input data-n="${esc(id)}" value="${esc(S.emps[id].name)}"></td><td><input type="date" data-s="${esc(id)}" value="${esc(S.emps[id].start||"")}"></td><td>${dayBoxes(`data-o="${esc(id)}"`,offOf(id))}</td><td><button class="s" data-sv="${esc(id)}">บันทึก</button></td></tr>`).join("")||'<tr><td class="empty">ยังไม่มีพนักงาน</td></tr>'}</table></div>`;
   $("ao").value=S.cfg.off||"";
 }
 function render(){
   const ids=Object.keys(S.emps);
   if(!S.view||!S.emps[S.view])S.view=S.emps[S.me]?S.me:ids[0]||null;
+  $("nop").textContent="ยังไม่มีข้อมูลพนักงานของคุณ หรือบัญชีนี้ยังไม่ได้เป็นผู้ดูแล กรุณาติดต่อผู้ดูแลระบบ · UID ของบัญชีนี้: "+S.me;
   $("nop").hidden=!!S.view||S.admin;$("app").hidden=!S.view;$("formCard").hidden=!(S.view&&canWrite(S.view));
   $("pick").hidden=!(S.admin&&ids.length);
   $("sel").innerHTML=ids.map(id=>`<option value="${esc(id)}">${esc(S.emps[id].name)}${id===S.me?" (ฉัน)":""}</option>`).join("");if(S.view)$("sel").value=S.view;
@@ -152,7 +158,7 @@ function render(){
     $("yr").innerHTML=[...ys].sort((a,b)=>b-a).map(y=>`<option>${y}</option>`).join("");$("yr").value=S.year;renderBal();renderHist();calc()}
   renderAdmin();
 }
-function countDays(a,b){if(!a||!b||b<a)return 0;let n=0,d=new Date(a+"T00:00:00");const e=new Date(b+"T00:00:00"),off=S.cfg.off||"";while(d<=e){if(!off.includes(String(d.getDay())))n++;d.setDate(d.getDate()+1)}return n}
+function countDays(a,b){if(!a||!b||b<a)return 0;let n=0,d=new Date(a+"T00:00:00");const e=new Date(b+"T00:00:00"),off=offOf(S.view);while(d<=e){if(!off.includes(String(d.getDay())))n++;d.setDate(d.getDate()+1)}return n}
 function calcHours(){
   const f=$("from").value;if($("full").checked)return{h:countDays(f,$("to").value||f)*DAY};
   const s=$("st").value,e=$("en").value;if(!f||!s||!e)return{h:0};
@@ -227,11 +233,11 @@ $("admin").onclick=async e=>{
     if(!name||!start||!lid)return toast("กรอกข้อมูลให้ครบ");if(pw.length<6)return toast("รหัสผ่านต้องมี 6 ตัวขึ้นไป");
     try{app2=app2||initializeApp(firebaseConfig,"secondary");const a2=getAuth(app2);
       const c=await createUserWithEmailAndPassword(a2,toEmail(lid),pw);await signOut(a2);
-      await setDoc(doc(db,"employees",c.user.uid),{name,start,loginId:lid});toast("สร้างบัญชีแล้ว");
+      await setDoc(doc(db,"employees",c.user.uid),{name,start,loginId:lid,off:[...document.querySelectorAll("[data-no]:checked")].map(x=>x.value).sort().join("")});toast("สร้างบัญชีแล้ว");
       ["nn","ns","ni","np"].forEach(i=>$(i).value="")}
     catch(x){toast(x.code==="auth/email-already-in-use"?"รหัสนี้ถูกใช้แล้ว":"สร้างบัญชีไม่ได้: "+(x.code||""))}}
   const id=t.dataset.sv;if(id){const n=document.querySelector(`[data-n="${id}"]`).value.trim(),s=document.querySelector(`[data-s="${id}"]`).value;
-    if(!n)return toast("ชื่อต้องไม่ว่าง");try{await setDoc(doc(db,"employees",id),{...S.emps[id],name:n,start:s});toast("บันทึกแล้ว")}catch(x){toast("บันทึกไม่ได้")}}};
+    if(!n)return toast("ชื่อต้องไม่ว่าง");try{await setDoc(doc(db,"employees",id),{...S.emps[id],name:n,start:s,off:[...document.querySelectorAll(`[data-o="${id}"]:checked`)].map(x=>x.value).sort().join("")});toast("บันทึกแล้ว")}catch(x){toast("บันทึกไม่ได้")}}};
 }
 setMode();
 </script>
