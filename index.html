@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ระบบบันทึกวันลาพนักงาน</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f7;--card:#fff;--ink:#1b2a35;--mut:#64727d;--line:#d9e0e6;--pri:#0f5c7a;--pi:#fff;--bad:#b3261e;--AL:#3b6fb6;--MC:#2a7f62;--UL:#b7791f;--BUSL:#6b5b95;--OT:#64727d}
+@media (prefers-color-scheme:dark){:root{--bg:#10181e;--card:#18232b;--ink:#e6edf2;--mut:#93a3af;--line:#2b3a45;--pri:#4cb3d6;--pi:#08202b;--bad:#ff8a80;--AL:#7fa8e8;--MC:#5fcfaa;--UL:#e5b25a;--BUSL:#b3a3e0;--OT:#93a3af}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0;font-weight:600}h2{font-size:16px;margin:0 0 10px;font-weight:600}
+.sub{color:var(--mut);margin:2px 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.bal{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.b{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:12px 14px}
+.b .k{font-weight:600;color:var(--c)}.b .k small{font-weight:400;color:var(--mut)}
+.b .v{font-size:22px;font-weight:600;line-height:1.3;margin:2px 0}.b .d{font-size:13px;color:var(--mut)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.two{grid-template-columns:1fr}}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:40px}
+textarea{min-height:64px}:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.chk{display:flex;align-items:center;gap:8px;margin-top:10px}.chk input{width:auto;min-height:0}.chk label{margin:0;color:var(--ink);font-size:14px}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;min-height:40px}
+button.p{background:var(--pri);color:var(--pi);border-color:var(--pri);font-weight:600}
+button.s{min-height:32px;padding:3px 10px;font-size:13px}button.d{color:var(--bad)}
+.info{margin-top:10px;padding:8px 10px;border-radius:6px;background:var(--bg);color:var(--mut);font-size:14px}.info b{color:var(--ink)}.err{color:var(--bad)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}th{color:var(--mut);font-weight:500;font-size:13px}td.r{white-space:normal;min-width:160px}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;border:1px solid var(--c);color:var(--c)}
+.empty{color:var(--mut);padding:10px 2px}
+#login{max-width:380px;margin:60px auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div id="login" class="card" hidden>
+  <h1>เข้าสู่ระบบ</h1><p class="sub">ระบบบันทึกวันลาพนักงาน</p>
+  <label for="lid">รหัสพนักงาน (หรืออีเมล)</label><input id="lid" autocomplete="username">
+  <label for="lpw">รหัสผ่าน</label><input id="lpw" type="password" autocomplete="current-password">
+  <div id="lerr" class="err" style="margin-top:8px"></div>
+  <div style="margin-top:12px;display:flex;gap:8px"><button class="p" id="lbtn">เข้าสู่ระบบ</button><button id="lforgot" class="s">ลืมรหัสผ่าน (อีเมลจริงเท่านั้น)</button></div>
+</div>
+<div id="setup" class="card err" hidden>ยังไม่ได้ใส่ firebaseConfig ใน index.html ดูขั้นตอนใน README.md</div>
+
+<div id="main" hidden>
+<div class="head"><div><h1>ระบบบันทึกวันลาพนักงาน</h1><p class="sub" id="who"></p></div>
+  <div class="row" style="flex:none;align-items:end">
+    <div id="pick" hidden style="min-width:200px"><label for="sel" style="margin-top:0">ดูข้อมูลของ</label><select id="sel"></select></div>
+    <button id="chpw" class="s">เปลี่ยนรหัสผ่าน</button><button id="out" class="s">ออกจากระบบ</button></div></div>
+<div id="nop" class="card" hidden>ยังไม่มีข้อมูลพนักงานของคุณ กรุณาติดต่อผู้ดูแลระบบ</div>
+<div id="app" hidden>
+  <div class="head" style="margin-bottom:10px"><h2 style="margin:0">วันลาคงเหลือ</h2><div style="width:140px"><label for="yr" style="margin-top:0">ปี (ค.ศ.)</label><select id="yr"></select></div></div>
+  <div class="bal" id="bal"></div>
+  <div class="card" id="formCard"><h2>คีย์วันลา</h2>
+    <div class="two"><div>
+      <label for="type">ประเภทการลา</label>
+      <select id="type"><option value="AL">AL – ลาพักร้อน</option><option value="MC">MC – ลาป่วย</option><option value="UL">UL – ลากิจ (ไม่ได้เงิน)</option><option value="BUSL">BUSL – ลากิจ (ได้เงิน)</option><option value="OT">อื่น ๆ</option></select>
+      <div class="chk"><input id="full" type="checkbox" checked><label for="full">ลาเต็มวัน (8 ชม.)</label></div>
+      <div class="row"><div><label for="from" id="lf">ตั้งแต่วันที่</label><input id="from" type="date"></div><div id="toW"><label for="to">ถึงวันที่</label><input id="to" type="date"></div></div>
+      <div class="row" id="tm" hidden><div><label for="st">เวลาเริ่มต้น</label><input id="st" type="time" step="900"></div><div><label for="en">เวลาสิ้นสุด</label><input id="en" type="time" step="900"></div></div>
+    </div><div>
+      <label for="rs2">เหตุผลการลา (จำเป็น)</label><textarea id="rs2" placeholder="ระบุเหตุผล"></textarea>
+      <div class="info" id="calc">เลือกวันที่เพื่อคำนวณ</div>
+      <div style="margin-top:12px"><button class="p" id="save">ส่งใบลา</button></div>
+    </div></div></div>
+  <div class="card"><h2>ประวัติการลา</h2><div class="scroll"><table id="hist"></table></div></div>
+</div>
+<div id="admin" class="card" hidden></div>
+</div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword,updatePassword,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,onSnapshot,collection} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ===== วาง firebaseConfig ของคุณตรงนี้ (Firebase Console > Project settings > Your apps) ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyAMO28xrPoPDCuPNURFPN6uVfvbmAS2qPY",
+  authDomain: "worker-leave-app.firebaseapp.com",
+  projectId: "worker-leave-app",
+  storageBucket: "worker-leave-app.firebasestorage.app",
+  messagingSenderId: "63008039120",
+  appId: "1:63008039120:web:82f0b5f93936dbde7b3ed5"
+};
+const FAKE_DOMAIN="leave.local"; // รหัสพนักงานที่ไม่มี @ จะถูกแปลงเป็น รหัส@leave.local
+
+const DAY=8,MIN=2,CARRY=9*DAY,QUOTA={MC:30*DAY,BUSL:3*DAY};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const S={emps:{},leaves:{},cfg:{off:"0",rates:[]},me:null,admin:false,view:null,year:new Date().getFullYear(),unsub:[]};
+const NOW=new Date();
+const toast=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2400)};
+const fmtD=iso=>{const[y,m,d]=iso.split("-");return`${+d}/${+m}/${+y+543}`};
+function fmtH(h){h=Math.round(h*100)/100;const s=h<0?"-":"",a=Math.abs(h),d=Math.floor(a/DAY+1e-9),r=Math.round((a-d*DAY)*100)/100;if(!d&&!r)return"0 วัน";return s+(d?d+" วัน":"")+(d&&r?" ":"")+(r?r+" ชม.":"")}
+const tmin=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
+const items=u=>((S.leaves[u]||{}).items)||[];
+const usedH=(u,t,y)=>items(u).filter(i=>i.type===t&&+i.from.slice(0,4)===y).reduce((a,i)=>a+i.hours,0);
+const rateFor=yrs=>{let r=0,b=-1;(S.cfg.rates||[]).forEach(x=>{if(x.from<=yrs&&x.from>b){b=x.from;r=x.perMonth}});return r};
+function alCalc(u,y){
+  const e=S.emps[u],used=usedH(u,"AL",y);if(!e||!e.start)return{carry:0,earned:0,used,rem:-used};
+  const st=new Date(e.start+"T00:00:00"),earned={};
+  for(let k=1;k<=600;k++){const d=new Date(st.getFullYear(),st.getMonth()+k,st.getDate());if(d>NOW)break;earned[d.getFullYear()]=(earned[d.getFullYear()]||0)+rateFor(Math.floor((k-1)/12))*DAY}
+  let carry=0;for(let yy=st.getFullYear();yy<y;yy++)carry=Math.min(CARRY,Math.max(0,carry+(earned[yy]||0)-usedH(u,"AL",yy)));
+  const ea=earned[y]||0;return{carry,earned:ea,used,rem:carry+ea-used};
+}
+const remaining=(u,t,y)=>t==="AL"?alCalc(u,y).rem:QUOTA[t]?QUOTA[t]-usedH(u,t,y):Infinity;
+const canWrite=u=>u===S.me||S.admin;
+
+function renderBal(){
+  const u=S.view,y=S.year,a=alCalc(u,y),c=(t,k,v,d)=>`<div class="b" style="--c:var(--${t})"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  $("bal").innerHTML=c("AL","AL <small>ลาพักร้อน</small>","เหลือ "+fmtH(a.rem),`ยกมา ${fmtH(a.carry)} + ได้รับ ${fmtH(a.earned)} − ใช้ ${fmtH(a.used)}`)+
+   c("MC","MC <small>ลาป่วย</small>","เหลือ "+fmtH(remaining(u,"MC",y)),`ใช้ไป ${fmtH(usedH(u,"MC",y))} จาก 30 วัน`)+
+   c("BUSL","BUSL <small>กิจได้เงิน</small>","เหลือ "+fmtH(remaining(u,"BUSL",y)),`ใช้ไป ${fmtH(usedH(u,"BUSL",y))} จาก 3 วัน`)+
+   c("UL","UL <small>กิจไม่ได้เงิน</small>","ใช้ "+fmtH(usedH(u,"UL",y)),"ไม่จำกัดจำนวนวัน")+c("OT","อื่น ๆ","ใช้ "+fmtH(usedH(u,"OT",y)),"ไม่จำกัดจำนวนวัน");
+}
+function renderHist(){
+  const u=S.view,rs=items(u).filter(i=>+i.from.slice(0,4)===S.year).sort((a,b)=>b.from.localeCompare(a.from)||b.at-a.at);
+  $("hist").innerHTML=rs.length?"<tr><th>ประเภท</th><th>วันที่ลา</th><th>เวลา</th><th>ระยะเวลา</th><th>เหตุผล</th><th></th></tr>"+rs.map(i=>
+   `<tr><td><span class="tag" style="--c:var(--${i.type})">${i.type==="OT"?"อื่น ๆ":esc(i.type)}</span></td><td>${fmtD(i.from)}${i.to!==i.from?" – "+fmtD(i.to):""}</td><td>${i.full?"เต็มวัน":esc(i.st)+"–"+esc(i.en)}</td><td>${fmtH(i.hours)}</td><td class="r">${esc(i.reason)}</td><td>${canWrite(u)?`<button class="s d" data-rm="${esc(i.id)}">ยกเลิก</button>`:""}</td></tr>`).join(""):'<tr><td class="empty">ยังไม่มีรายการลาในปีนี้</td></tr>';
+}
+function renderAdmin(){
+  const box=$("admin");if(!S.admin){box.hidden=true;return}box.hidden=false;
+  const ids=Object.keys(S.emps);
+  box.innerHTML=`<h2>ตั้งค่าสำหรับผู้ดูแล</h2>
+  <div class="two"><div><label for="ar">เรท AL (ปีงาน:วันต่อเดือน คั่นด้วยจุลภาค)</label><input id="ar" value="${esc((S.cfg.rates||[]).map(r=>r.from+":"+r.perMonth).join(", "))}" placeholder="เช่น 0:1, 3:1.25, 5:1.5"></div>
+  <div><label for="ao">วันหยุดประจำสัปดาห์ (ไม่นับเป็นวันลา)</label><select id="ao"><option value="0">วันอาทิตย์</option><option value="06">เสาร์–อาทิตย์</option><option value="">ไม่มี</option></select></div></div>
+  <div style="margin:10px 0"><button class="p" id="saveCfg">บันทึกการตั้งค่า</button></div>
+  <h2 style="margin-top:16px">เพิ่มพนักงานใหม่</h2>
+  <div class="two"><div class="row"><div><label for="nn">ชื่อ-นามสกุล</label><input id="nn"></div><div><label for="ns">วันเริ่มงาน</label><input id="ns" type="date"></div></div>
+  <div class="row"><div><label for="ni">รหัสพนักงาน (หรืออีเมล)</label><input id="ni"></div><div><label for="np">รหัสผ่านเริ่มต้น (6 ตัวขึ้นไป)</label><input id="np"></div></div></div>
+  <div style="margin:10px 0"><button class="p" id="addEmp">สร้างบัญชีพนักงาน</button></div>
+  <h2 style="margin-top:16px">พนักงานทั้งหมด</h2><div class="scroll"><table><tr><th>รหัส</th><th>ชื่อ</th><th>วันเริ่มงาน</th><th></th></tr>${ids.map(id=>`<tr><td>${esc(S.emps[id].loginId||"")}</td><td><input data-n="${esc(id)}" value="${esc(S.emps[id].name)}"></td><td><input type="date" data-s="${esc(id)}" value="${esc(S.emps[id].start||"")}"></td><td><button class="s" data-sv="${esc(id)}">บันทึก</button></td></tr>`).join("")||'<tr><td class="empty">ยังไม่มีพนักงาน</td></tr>'}</table></div>`;
+  $("ao").value=S.cfg.off||"";
+}
+function render(){
+  const ids=Object.keys(S.emps);
+  if(!S.view||!S.emps[S.view])S.view=S.emps[S.me]?S.me:ids[0]||null;
+  $("nop").hidden=!!S.view||S.admin;$("app").hidden=!S.view;$("formCard").hidden=!(S.view&&canWrite(S.view));
+  $("pick").hidden=!(S.admin&&ids.length);
+  $("sel").innerHTML=ids.map(id=>`<option value="${esc(id)}">${esc(S.emps[id].name)}${id===S.me?" (ฉัน)":""}</option>`).join("");if(S.view)$("sel").value=S.view;
+  const e=S.emps[S.view];$("who").textContent=e?`${e.name} · เริ่มงาน ${e.start?fmtD(e.start):"-"}${S.admin?" · ผู้ดูแล":""}`:(S.admin?"ผู้ดูแล":"");
+  if(S.view){const ys=new Set([NOW.getFullYear(),S.year]);items(S.view).forEach(i=>ys.add(+i.from.slice(0,4)));
+    $("yr").innerHTML=[...ys].sort((a,b)=>b-a).map(y=>`<option>${y}</option>`).join("");$("yr").value=S.year;renderBal();renderHist();calc()}
+  renderAdmin();
+}
+function countDays(a,b){if(!a||!b||b<a)return 0;let n=0,d=new Date(a+"T00:00:00");const e=new Date(b+"T00:00:00"),off=S.cfg.off||"";while(d<=e){if(!off.includes(String(d.getDay())))n++;d.setDate(d.getDate()+1)}return n}
+function calcHours(){
+  const f=$("from").value;if($("full").checked)return{h:countDays(f,$("to").value||f)*DAY};
+  const s=$("st").value,e=$("en").value;if(!f||!s||!e)return{h:0};
+  const m=tmin(e)-tmin(s);if(m<=0)return{h:0,err:"เวลาสิ้นสุดต้องหลังเวลาเริ่มต้น"};
+  if(m%15)return{h:0,err:"เวลาต้องเป็นช่วงละ 15 นาที"};
+  const h=m/60;if(h<MIN)return{h:0,err:"ลาไม่เต็มวันต้องลาขั้นต่ำ 2 ชม."};if(h>=DAY)return{h:0,err:"ลาครบ 8 ชม. ให้เลือก ลาเต็มวัน"};return{h};
+}
+function calc(){
+  const r=calcHours(),y=$("from").value?+$("from").value.slice(0,4):S.year,t=$("type").value;
+  let h=r.err?`<span class="err">${r.err}</span>`:r.h?`ระยะเวลาลา <b>${fmtH(r.h)}</b>`:"เลือกวันที่เพื่อคำนวณ";
+  if(r.h&&S.view){const rem=remaining(S.view,t,y);if(rem!==Infinity)h+=` · คงเหลือหลังลา <b class="${rem-r.h<0?"err":""}">${fmtH(rem-r.h)}</b>`}
+  $("calc").innerHTML=h;
+}
+function setMode(){const f=$("full").checked;$("tm").hidden=f;$("toW").hidden=!f;$("lf").textContent=f?"ตั้งแต่วันที่":"วันที่ลา";calc()}
+
+/* ===== Firebase ===== */
+if(firebaseConfig.apiKey==="YOUR_API_KEY"){$("setup").hidden=false}
+else{
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+let app2=null;
+const toEmail=s=>{s=s.trim();return s.includes("@")?s:s+"@"+FAKE_DOMAIN};
+const putItems=(u,arr)=>setDoc(doc(db,"leaves",u),{items:arr});
+const listen=(ref,fn)=>S.unsub.push(onSnapshot(ref,fn,e=>toast("อ่านข้อมูลไม่ได้: "+e.code)));
+
+onAuthStateChanged(auth,async user=>{
+  S.unsub.forEach(f=>f());S.unsub=[];S.emps={};S.leaves={};
+  if(!user){$("login").hidden=false;$("main").hidden=true;return}
+  $("login").hidden=true;$("main").hidden=false;S.me=user.uid;
+  try{S.admin=(await getDoc(doc(db,"admins",user.uid))).exists()}catch(e){S.admin=false}
+  listen(doc(db,"settings","config"),s=>{if(s.exists())S.cfg=Object.assign({off:"0",rates:[]},s.data());render()});
+  if(S.admin){
+    listen(collection(db,"employees"),s=>{S.emps={};s.docs.forEach(d=>S.emps[d.id]=d.data());render()});
+    listen(collection(db,"leaves"),s=>{S.leaves={};s.docs.forEach(d=>S.leaves[d.id]=d.data());render()});
+  }else{
+    listen(doc(db,"employees",user.uid),s=>{S.emps=s.exists()?{[user.uid]:s.data()}:{};render()});
+    listen(doc(db,"leaves",user.uid),s=>{S.leaves=s.exists()?{[user.uid]:s.data()}:{};render()});
+  }
+});
+
+$("lbtn").onclick=async()=>{$("lerr").textContent="";
+  try{await signInWithEmailAndPassword(auth,toEmail($("lid").value),$("lpw").value);$("lpw").value=""}
+  catch(e){$("lerr").textContent="รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง"}};
+$("lpw").addEventListener("keydown",e=>{if(e.key==="Enter")$("lbtn").click()});
+$("lforgot").onclick=async()=>{const v=$("lid").value.trim();if(!v.includes("@"))return($("lerr").textContent="ลืมรหัสผ่านต้องกรอกอีเมลจริง หรือแจ้งผู้ดูแล");
+  try{await sendPasswordResetEmail(auth,v);toast("ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่อีเมลแล้ว")}catch(e){$("lerr").textContent="ส่งอีเมลไม่สำเร็จ"}};
+$("out").onclick=()=>signOut(auth);
+$("chpw").onclick=async()=>{const p=prompt("รหัสผ่านใหม่ (6 ตัวขึ้นไป)");if(!p)return;
+  try{await updatePassword(auth.currentUser,p);toast("เปลี่ยนรหัสผ่านแล้ว")}catch(e){toast(e.code==="auth/requires-recent-login"?"กรุณาออกจากระบบแล้วเข้าใหม่ก่อนเปลี่ยนรหัสผ่าน":"เปลี่ยนรหัสผ่านไม่ได้")}};
+
+$("type").onchange=calc;$("full").onchange=setMode;
+["to","st","en"].forEach(i=>$(i).addEventListener("input",calc));
+$("from").addEventListener("input",()=>{if(!$("to").value||$("to").value<$("from").value)$("to").value=$("from").value;calc()});
+$("yr").onchange=()=>{S.year=+$("yr").value;renderBal();renderHist()};
+$("sel").onchange=()=>{S.view=$("sel").value;render()};
+$("save").onclick=async()=>{
+  const u=S.view,type=$("type").value,from=$("from").value,full=$("full").checked,to=full?($("to").value||from):from,reason=$("rs2").value.trim();
+  if(!from)return toast("เลือกวันที่ลา");if(to<from)return toast("วันที่สิ้นสุดต้องไม่ก่อนวันเริ่ม");
+  const r=calcHours();if(r.err)return toast(r.err);if(!r.h)return toast("ช่วงที่เลือกเป็นวันหยุดทั้งหมด หรือยังไม่ได้ใส่เวลา");
+  if(!reason)return toast("กรอกเหตุผลการลา");if(from.slice(0,4)!==to.slice(0,4))return toast("ลาข้ามปีไม่ได้ แยกเป็นสองรายการ");
+  const rem=remaining(u,type,+from.slice(0,4));if(r.h>rem+1e-9)return toast(`สิทธิ์ ${type} ไม่พอ (เหลือ ${fmtH(Math.max(0,rem))})`);
+  const it={id:Math.random().toString(36).slice(2,10),type,from,to,full,st:full?"":$("st").value,en:full?"":$("en").value,hours:r.h,reason,at:Date.now()};
+  try{await putItems(u,[...items(u),it]);$("rs2").value="";toast("ส่งใบลาแล้ว")}catch(e){toast("บันทึกไม่ได้ ลองใหม่อีกครั้ง")}};
+$("hist").onclick=async e=>{const id=e.target.dataset.rm;if(!id||!confirm("ยกเลิกรายการลานี้?"))return;
+  try{await putItems(S.view,items(S.view).filter(i=>i.id!==id));toast("ยกเลิกแล้ว")}catch(x){toast("ยกเลิกไม่ได้")}};
+$("admin").onclick=async e=>{
+  const t=e.target;
+  if(t.id==="saveCfg"){const rates=[];let bad=false;
+    $("ar").value.split(",").map(s=>s.trim()).filter(Boolean).forEach(p=>{const[a,b]=p.split(":").map(Number);if(isNaN(a)||isNaN(b))bad=true;else rates.push({from:a,perMonth:b})});
+    if(bad)return toast("รูปแบบเรทไม่ถูกต้อง");
+    try{await setDoc(doc(db,"settings","config"),{off:$("ao").value,rates});toast("บันทึกการตั้งค่าแล้ว")}catch(x){toast("บันทึกไม่ได้")}}
+  if(t.id==="addEmp"){const name=$("nn").value.trim(),start=$("ns").value,lid=$("ni").value.trim(),pw=$("np").value;
+    if(!name||!start||!lid)return toast("กรอกข้อมูลให้ครบ");if(pw.length<6)return toast("รหัสผ่านต้องมี 6 ตัวขึ้นไป");
+    try{app2=app2||initializeApp(firebaseConfig,"secondary");const a2=getAuth(app2);
+      const c=await createUserWithEmailAndPassword(a2,toEmail(lid),pw);await signOut(a2);
+      await setDoc(doc(db,"employees",c.user.uid),{name,start,loginId:lid});toast("สร้างบัญชีแล้ว");
+      ["nn","ns","ni","np"].forEach(i=>$(i).value="")}
+    catch(x){toast(x.code==="auth/email-already-in-use"?"รหัสนี้ถูกใช้แล้ว":"สร้างบัญชีไม่ได้: "+(x.code||""))}}
+  const id=t.dataset.sv;if(id){const n=document.querySelector(`[data-n="${id}"]`).value.trim(),s=document.querySelector(`[data-s="${id}"]`).value;
+    if(!n)return toast("ชื่อต้องไม่ว่าง");try{await setDoc(doc(db,"employees",id),{...S.emps[id],name:n,start:s});toast("บันทึกแล้ว")}catch(x){toast("บันทึกไม่ได้")}}};
+}
+setMode();
+</script>
+</body>
+</html>

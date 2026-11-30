@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+
+    // ใครเป็นผู้ดูแล: อ่านได้เฉพาะของตัวเอง, แก้ได้จาก Firebase Console เท่านั้น
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    // ข้อมูลพนักงาน (ชื่อ, วันเริ่มงาน): เห็นเฉพาะของตัวเอง, แก้ได้เฉพาะผู้ดูแล
+    match /employees/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+    // ใบลา: พนักงานอ่าน/เขียนได้เฉพาะของตัวเอง, ผู้ดูแลเห็นทั้งหมด
+    match /leaves/{uid} {
+      allow read, write: if signedIn() && (request.auth.uid == uid || isAdmin());
+    }
+    // ตั้งค่า (เรท AL, วันหยุด): ทุกคนอ่านได้, แก้ได้เฉพาะผู้ดูแล
+    match /settings/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+  }
+}
