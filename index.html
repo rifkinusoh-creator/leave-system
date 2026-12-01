@@ -97,7 +97,7 @@ const FAKE_DOMAIN="leave.local"; // รหัสพนักงานที่�
 const DAY=8,MIN=2,CARRY=9*DAY,QUOTA={MC:30*DAY,BUSL:3*DAY};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const S={emps:{},leaves:{},cfg:{off:"0",rates:[]},me:null,admin:false,view:null,year:new Date().getFullYear(),unsub:[]};
+const S={emps:{},leaves:{},cfg:{off:"0"},me:null,admin:false,view:null,year:new Date().getFullYear(),unsub:[]};
 const NOW=new Date();
 const toast=t=>{const e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2400)};
 const fmtD=iso=>{const[y,m,d]=iso.split("-");return`${+d}/${+m}/${+y+543}`};
@@ -105,11 +105,14 @@ function fmtH(h){h=Math.round(h*100)/100;const s=h<0?"-":"",a=Math.abs(h),d=Math
 const tmin=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
 const items=u=>((S.leaves[u]||{}).items)||[];
 const usedH=(u,t,y)=>items(u).filter(i=>i.type===t&&+i.from.slice(0,4)===y).reduce((a,i)=>a+i.hours,0);
-const rateFor=yrs=>{let r=0,b=-1;(S.cfg.rates||[]).forEach(x=>{if(x.from<=yrs&&x.from>b){b=x.from;r=x.perMonth}});return r};
+const DEF_AL=[{from:0,p:[0.5]},{from:24,p:[1]},{from:60,p:[1,1.5,1.5]}];
+const alRate=m=>{let t=null;(S.cfg.al||DEF_AL).forEach(x=>{if(m>=x.from&&(!t||x.from>t.from))t=x});return t?t.p[(m-t.from)%t.p.length]:0};
+const probEnd=u=>{const e=S.emps[u];if(!e||!e.start)return null;const d=new Date(e.start+"T00:00:00"),m=S.cfg.prob==null?4:S.cfg.prob;return new Date(d.getFullYear(),d.getMonth()+m,d.getDate())};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 function alCalc(u,y){
   const e=S.emps[u],used=usedH(u,"AL",y);if(!e||!e.start)return{carry:0,earned:0,used,rem:-used};
   const st=new Date(e.start+"T00:00:00"),earned={};
-  for(let k=1;k<=600;k++){const d=new Date(st.getFullYear(),st.getMonth()+k,st.getDate());if(d>NOW)break;earned[d.getFullYear()]=(earned[d.getFullYear()]||0)+rateFor(Math.floor((k-1)/12))*DAY}
+  for(let j=1;j<=600;j++){const c=new Date(st.getFullYear(),st.getMonth()+j,1);if(c>NOW)break;const m=(c.getFullYear()-st.getFullYear())*12+c.getMonth()-st.getMonth()-(st.getDate()>1?1:0);earned[c.getFullYear()]=(earned[c.getFullYear()]||0)+alRate(m)*DAY}
   let carry=0;for(let yy=st.getFullYear();yy<y;yy++)carry=Math.min(CARRY,Math.max(0,carry+(earned[yy]||0)-usedH(u,"AL",yy)));
   const ea=earned[y]||0;return{carry,earned:ea,used,rem:carry+ea-used};
 }
@@ -135,7 +138,7 @@ function renderAdmin(){
   const box=$("admin");if(!S.admin){box.hidden=true;return}box.hidden=false;
   const ids=Object.keys(S.emps);
   box.innerHTML=`<h2>ตั้งค่าสำหรับผู้ดูแล</h2>
-  <div class="two"><div><label for="ar">เรท AL (ปีงาน:วันต่อเดือน คั่นด้วยจุลภาค)</label><input id="ar" value="${esc((S.cfg.rates||[]).map(r=>r.from+":"+r.perMonth).join(", "))}" placeholder="เช่น 0:1, 3:1.25, 5:1.5"></div>
+  <div class="two"><div><label for="ar">เรท AL วันต่อเดือน (เดือนที่ทำงานครบ:ค่า คั่นช่วงด้วยจุลภาค ค่าที่วนซ้ำคั่นด้วย /)</label><input id="ar" value="${esc((S.cfg.al||DEF_AL).map(r=>r.from+":"+r.p.join("/")).join(", "))}"><div class="info">ค่าเริ่มต้น 0:0.5, 24:1, 60:1/1.5/1.5 คือ AL เข้าทุกวันที่ 1 ของเดือน โดยดูอายุงานที่ครบ ณ วันนั้น: ครบ 0–23 เดือนได้ 0.5 วัน, ครบ 24–59 เดือนได้ 1 วัน, ครบ 60 เดือนขึ้นไปได้ 1 → 1.5 → 1.5 วนซ้ำ (รวม 16 วันต่อปี)</div><label for="ap">ทดลองงาน ห้ามใช้ AL (เดือน)</label><input id="ap" type="number" min="0" value="${S.cfg.prob==null?4:S.cfg.prob}"></div>
   <div><label for="ao">วันหยุดเริ่มต้น (ใช้กับพนักงานที่ยังไม่ได้ตั้งเฉพาะคน)</label><select id="ao"><option value="0">วันอาทิตย์</option><option value="06">เสาร์–อาทิตย์</option><option value="">ไม่มี</option></select></div></div>
   <div style="margin:10px 0"><button class="p" id="saveCfg">บันทึกการตั้งค่า</button></div>
   <h2 style="margin-top:16px">เพิ่มพนักงานใหม่</h2>
@@ -170,6 +173,7 @@ function calc(){
   const r=calcHours(),y=$("from").value?+$("from").value.slice(0,4):S.year,t=$("type").value;
   let h=r.err?`<span class="err">${r.err}</span>`:r.h?`ระยะเวลาลา <b>${fmtH(r.h)}</b>`:"เลือกวันที่เพื่อคำนวณ";
   if(r.h&&S.view){const rem=remaining(S.view,t,y);if(rem!==Infinity)h+=` · คงเหลือหลังลา <b class="${rem-r.h<0?"err":""}">${fmtH(rem-r.h)}</b>`}
+  if(t==="AL"&&S.view&&$("from").value){const pe=probEnd(S.view);if(pe&&$("from").value<iso(pe))h=`<span class="err">ยังอยู่ในช่วงทดลองงาน ใช้ AL ได้ตั้งแต่ ${fmtD(iso(pe))}</span>`}
   $("calc").innerHTML=h;
 }
 function setMode(){const f=$("full").checked;$("tm").hidden=f;$("toW").hidden=!f;$("lf").textContent=f?"ตั้งแต่วันที่":"วันที่ลา";calc()}
@@ -188,7 +192,7 @@ onAuthStateChanged(auth,async user=>{
   if(!user){$("login").hidden=false;$("main").hidden=true;return}
   $("login").hidden=true;$("main").hidden=false;S.me=user.uid;
   try{S.admin=(await getDoc(doc(db,"admins",user.uid))).exists()}catch(e){S.admin=false}
-  listen(doc(db,"settings","config"),s=>{if(s.exists())S.cfg=Object.assign({off:"0",rates:[]},s.data());render()});
+  listen(doc(db,"settings","config"),s=>{if(s.exists())S.cfg=Object.assign({off:"0"},s.data());render()});
   if(S.admin){
     listen(collection(db,"employees"),s=>{S.emps={};s.docs.forEach(d=>S.emps[d.id]=d.data());render()});
     listen(collection(db,"leaves"),s=>{S.leaves={};s.docs.forEach(d=>S.leaves[d.id]=d.data());render()});
@@ -218,6 +222,7 @@ $("save").onclick=async()=>{
   if(!from)return toast("เลือกวันที่ลา");if(to<from)return toast("วันที่สิ้นสุดต้องไม่ก่อนวันเริ่ม");
   const r=calcHours();if(r.err)return toast(r.err);if(!r.h)return toast("ช่วงที่เลือกเป็นวันหยุดทั้งหมด หรือยังไม่ได้ใส่เวลา");
   if(!reason)return toast("กรอกเหตุผลการลา");if(from.slice(0,4)!==to.slice(0,4))return toast("ลาข้ามปีไม่ได้ แยกเป็นสองรายการ");
+  if(type==="AL"){const pe=probEnd(u);if(pe&&from<iso(pe))return toast(`ยังอยู่ในช่วงทดลองงาน ใช้ AL ได้ตั้งแต่ ${fmtD(iso(pe))}`)}
   const rem=remaining(u,type,+from.slice(0,4));if(r.h>rem+1e-9)return toast(`สิทธิ์ ${type} ไม่พอ (เหลือ ${fmtH(Math.max(0,rem))})`);
   const it={id:Math.random().toString(36).slice(2,10),type,from,to,full,st:full?"":$("st").value,en:full?"":$("en").value,hours:r.h,reason,at:Date.now()};
   try{await putItems(u,[...items(u),it]);$("rs2").value="";toast("ส่งใบลาแล้ว")}catch(e){toast("บันทึกไม่ได้ ลองใหม่อีกครั้ง")}};
@@ -225,10 +230,11 @@ $("hist").onclick=async e=>{const id=e.target.dataset.rm;if(!id||!confirm("ย�
   try{await putItems(S.view,items(S.view).filter(i=>i.id!==id));toast("ยกเลิกแล้ว")}catch(x){toast("ยกเลิกไม่ได้")}};
 $("admin").onclick=async e=>{
   const t=e.target;
-  if(t.id==="saveCfg"){const rates=[];let bad=false;
-    $("ar").value.split(",").map(s=>s.trim()).filter(Boolean).forEach(p=>{const[a,b]=p.split(":").map(Number);if(isNaN(a)||isNaN(b))bad=true;else rates.push({from:a,perMonth:b})});
-    if(bad)return toast("รูปแบบเรทไม่ถูกต้อง");
-    try{await setDoc(doc(db,"settings","config"),{off:$("ao").value,rates});toast("บันทึกการตั้งค่าแล้ว")}catch(x){toast("บันทึกไม่ได้")}}
+  if(t.id==="saveCfg"){const al=[];let bad=false;
+    $("ar").value.split(",").map(x=>x.trim()).filter(Boolean).forEach(p=>{const[a,b]=p.split(":");const f=Number(a),pt=(b||"").split("/").map(Number);if(isNaN(f)||!b||pt.some(x=>isNaN(x)||x<0))bad=true;else al.push({from:f,p:pt})});
+    const prob=Number($("ap").value);
+    if(bad||!al.length||isNaN(prob))return toast("รูปแบบเรทไม่ถูกต้อง");
+    try{await setDoc(doc(db,"settings","config"),{off:$("ao").value,al,prob});toast("บันทึกการตั้งค่าแล้ว")}catch(x){toast("บันทึกไม่ได้")}}
   if(t.id==="addEmp"){const name=$("nn").value.trim(),start=$("ns").value,lid=$("ni").value.trim(),pw=$("np").value;
     if(!name||!start||!lid)return toast("กรอกข้อมูลให้ครบ");if(pw.length<6)return toast("รหัสผ่านต้องมี 6 ตัวขึ้นไป");
     try{app2=app2||initializeApp(firebaseConfig,"secondary");const a2=getAuth(app2);
