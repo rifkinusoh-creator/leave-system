@@ -63,6 +63,9 @@ th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-spac
 <div id="app" hidden>
   <div class="head" style="margin-bottom:10px"><h2 style="margin:0" data-i="balT"></h2><div style="width:140px"><label for="yr" style="margin-top:0" data-i="year"></label><select id="yr"></select></div></div>
   <div class="bal" id="bal"></div>
+  <div class="card" id="adjCard" hidden><h2 data-i="adjT"></h2><p class="sub" style="margin:0 0 4px" data-i="adjSub"></p>
+    <div class="row"><div><label for="adAL" data-i="tAL"></label><input id="adAL" type="number" step="0.25"></div><div><label for="adMC" data-i="tMC"></label><input id="adMC" type="number" step="0.25"></div><div><label for="adBUSL" data-i="tBUSL"></label><input id="adBUSL" type="number" step="0.25"></div></div>
+    <div style="margin-top:12px"><button class="p" id="adjSave" data-i="adjSave"></button></div></div>
   <div class="card" id="formCard"><h2 data-i="formT"></h2>
     <div class="two"><div>
       <label for="type" data-i="type"></label>
@@ -193,7 +196,13 @@ thId:["ID","รหัส","အမှတ်"],thName:["Name","ชื่อ","အ�
 save:["Save","บันทึก","သိမ်းရန်"],
 tName:["Name cannot be empty","ชื่อต้องไม่ว่าง","အမည်ဗလာမဖြစ်ရ"],
 tSaved:["Saved","บันทึกแล้ว","သိမ်းပြီး"],
-noEmps:["No employees yet","ยังไม่มีพนักงาน","ဝန်ထမ်းမရှိသေးပါ"]
+noEmps:["No employees yet","ยังไม่มีพนักงาน","ဝန်ထမ်းမရှိသေးပါ"],
+adjT:["Set latest balance (admin only)","กรอกวันลาคงเหลือล่าสุด (เฉพาะผู้ดูแล)","နောက်ဆုံးကျန်ခွင့်သတ်မှတ်ရန် (စီမံခန့်ခွဲသူသာ)"],
+adjSub:["Enter the remaining days for the selected year. Later leave and AL accruals continue from this number.","กรอกจำนวนวันที่เหลือของปีที่เลือก การลาและ AL ที่เข้าหลังจากนี้จะคิดต่อจากตัวเลขนี้","ရွေးထားသောနှစ်၏ ကျန်ရက်ကိုထည့်ပါ။ နောက်ပိုင်းခွင့်နှင့် AL ရရှိမှုများကို ဤကိန်းဂဏန်းမှ ဆက်တွက်မည်။"],
+adjSave:["Save balance","บันทึกยอดคงเหลือ","လက်ကျန်သိမ်းရန်"],
+adjOk:["Balance updated","อัปเดตยอดคงเหลือแล้ว","လက်ကျန်ပြင်ပြီး"],
+adjBad:["Enter valid numbers","กรอกตัวเลขให้ถูกต้อง","မှန်ကန်သောကိန်းဂဏန်းထည့်ပါ"],
+adjd:["Admin adjustment {0}","ผู้ดูแลปรับ {0}","စီမံခန့်ခွဲသူညှိ {0}"]
 };
 const LI={en:0,th:1,my:2},DNS={en:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],th:["อา","จ","อ","พ","พฤ","ศ","ส"],my:["တနင်္ဂနွေ","တနင်္လာ","အင်္ဂါ","ဗုဒ္ဓဟူး","ကြာသပတေး","သောကြာ","စနေ"]};
 let lang="en";try{const l=localStorage.getItem("lang");if(LI[l]!==undefined)lang=l}catch(e){}
@@ -214,23 +223,25 @@ const DEF_AL=[{from:0,p:[0.5]},{from:24,p:[1]},{from:60,p:[1,1.5,1.5]}];
 const alRate=m=>{let x=null;(S.cfg.al||DEF_AL).forEach(r=>{if(m>=r.from&&(!x||r.from>x.from))x=r});return x?x.p[(m-x.from)%x.p.length]:0};
 const probEnd=u=>{const e=S.emps[u];if(!e||!e.start)return null;const d=new Date(e.start+"T00:00:00"),m=S.cfg.prob==null?4:S.cfg.prob;return new Date(d.getFullYear(),d.getMonth()+m,d.getDate())};
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const adjH=(u,ty,y)=>{const e=S.emps[u];return(e&&e.adj&&e.adj[y]&&e.adj[y][ty])||0};
+const sg=h=>(h>0?"+":"")+fmtH(h);
 function alCalc(u,y){
-  const e=S.emps[u],used=usedH(u,"AL",y);if(!e||!e.start)return{carry:0,earned:0,used,rem:-used};
+  const e=S.emps[u],used=usedH(u,"AL",y);if(!e||!e.start)return{carry:0,earned:0,used,rem:adjH(u,"AL",y)-used};
   const st=new Date(e.start+"T00:00:00"),earned={};
   for(let j=1;j<=600;j++){const c=new Date(st.getFullYear(),st.getMonth()+j,1);if(c>NOW)break;const m=(c.getFullYear()-st.getFullYear())*12+c.getMonth()-st.getMonth()-(st.getDate()>1?1:0);earned[c.getFullYear()]=(earned[c.getFullYear()]||0)+alRate(m)*DAY}
-  let carry=0;for(let yy=st.getFullYear();yy<y;yy++)carry=Math.min(CARRY,Math.max(0,carry+(earned[yy]||0)-usedH(u,"AL",yy)));
-  const ea=earned[y]||0;return{carry,earned:ea,used,rem:carry+ea-used};
+  let carry=0;for(let yy=st.getFullYear();yy<y;yy++)carry=Math.min(CARRY,Math.max(0,carry+(earned[yy]||0)+adjH(u,"AL",yy)-usedH(u,"AL",yy)));
+  const ea=earned[y]||0;return{carry,earned:ea,used,rem:carry+ea+adjH(u,"AL",y)-used};
 }
-const remaining=(u,ty,y)=>ty==="AL"?alCalc(u,y).rem:QUOTA[ty]?QUOTA[ty]-usedH(u,ty,y):Infinity;
+const remaining=(u,ty,y)=>ty==="AL"?alCalc(u,y).rem:QUOTA[ty]?QUOTA[ty]+adjH(u,ty,y)-usedH(u,ty,y):Infinity;
 const canWrite=u=>u===S.me||S.admin;
 const offOf=u=>{const e=S.emps[u];return e&&typeof e.off==="string"?e.off:(S.cfg.off||"")};
 const dayBoxes=(attr,off)=>DNS[lang].map((n,i)=>`<label class="dk"><input type="checkbox" ${attr} value="${i}" ${off.includes(String(i))?"checked":""}>${n}</label>`).join("");
 
 function renderBal(){
-  const u=S.view,y=S.year,a=alCalc(u,y),c=(ty,k,n,v,d)=>`<div class="b" style="--c:var(--${ty})"><div class="k">${k} <small>${n}</small></div><div class="v">${v}</div><div class="d">${d}</div></div>`;
-  $("bal").innerHTML=c("AL","AL",t("alN"),t("left",fmtH(a.rem)),t("alD",fmtH(a.carry),fmtH(a.earned),fmtH(a.used)))+
-   c("MC","MC",t("mcN"),t("left",fmtH(remaining(u,"MC",y))),t("usedOf",fmtH(usedH(u,"MC",y)),fmtH(QUOTA.MC)))+
-   c("BUSL","BUSL",t("buslN"),t("left",fmtH(remaining(u,"BUSL",y))),t("usedOf",fmtH(usedH(u,"BUSL",y)),fmtH(QUOTA.BUSL)))+
+  const u=S.view,y=S.year,a=alCalc(u,y),ad=k=>adjH(u,k,y)?" · "+t("adjd",sg(adjH(u,k,y))):"",c=(ty,k,n,v,d)=>`<div class="b" style="--c:var(--${ty})"><div class="k">${k} <small>${n}</small></div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  $("bal").innerHTML=c("AL","AL",t("alN"),t("left",fmtH(a.rem)),t("alD",fmtH(a.carry),fmtH(a.earned),fmtH(a.used))+ad("AL"))+
+   c("MC","MC",t("mcN"),t("left",fmtH(remaining(u,"MC",y))),t("usedOf",fmtH(usedH(u,"MC",y)),fmtH(QUOTA.MC+adjH(u,"MC",y)))+ad("MC"))+
+   c("BUSL","BUSL",t("buslN"),t("left",fmtH(remaining(u,"BUSL",y))),t("usedOf",fmtH(usedH(u,"BUSL",y)),fmtH(QUOTA.BUSL+adjH(u,"BUSL",y)))+ad("BUSL"))+
    c("UL","UL",t("ulN"),t("usedV",fmtH(usedH(u,"UL",y))),t("noLimit"))+c("OT","",t("otN"),t("usedV",fmtH(usedH(u,"OT",y))),t("noLimit"));
 }
 function renderHist(){
@@ -262,9 +273,11 @@ function render(){
   $("sel").innerHTML=ids.map(id=>`<option value="${esc(id)}">${esc(S.emps[id].name)}${id===S.me?" (me)":""}</option>`).join("");if(S.view)$("sel").value=S.view;
   const e=S.emps[S.view];$("who").textContent=e?`${e.name} · ${t("startedOn",e.start?fmtD(e.start):"-")}${S.admin?" · "+t("adminTag"):""}`:(S.admin?t("adminTag"):"");
   if(S.view){const ys=new Set([NOW.getFullYear(),S.year]);items(S.view).forEach(i=>ys.add(+i.from.slice(0,4)));
-    $("yr").innerHTML=[...ys].sort((a,b)=>b-a).map(y=>`<option>${y}</option>`).join("");$("yr").value=S.year;renderBal();renderHist();calc()}
+    $("yr").innerHTML=[...ys].sort((a,b)=>b-a).map(y=>`<option>${y}</option>`).join("");$("yr").value=S.year;renderBal();renderAdj();renderHist();calc()}
   renderAdmin();
 }
+function renderAdj(){const c=$("adjCard");c.hidden=!(S.admin&&S.view);if(c.hidden||c.contains(document.activeElement))return;
+  ["AL","MC","BUSL"].forEach(k=>$("ad"+k).value=Math.round(remaining(S.view,k,S.year)/DAY*100)/100)}
 function countDays(a,b){if(!a||!b||b<a)return 0;let n=0,d=new Date(a+"T00:00:00");const e=new Date(b+"T00:00:00"),off=offOf(S.view);while(d<=e){if(!off.includes(String(d.getDay())))n++;d.setDate(d.getDate()+1)}return n}
 function calcHours(){
   const f=$("from").value;if($("full").checked)return{h:countDays(f,$("to").value||f)*DAY};
@@ -327,7 +340,7 @@ $("chpw").onclick=async()=>{const p=prompt(t("newPw"));if(!p)return;
 $("type").onchange=calc;$("full").onchange=setMode;
 ["to","st","en"].forEach(i=>$(i).addEventListener("input",calc));
 $("from").addEventListener("input",()=>{if(!$("to").value||$("to").value<$("from").value)$("to").value=$("from").value;calc()});
-$("yr").onchange=()=>{S.year=+$("yr").value;renderBal();renderHist()};
+$("yr").onchange=()=>{S.year=+$("yr").value;renderBal();renderAdj();renderHist()};
 $("sel").onchange=()=>{S.view=$("sel").value;render()};
 $("save").onclick=async()=>{
   const u=S.view,type=$("type").value,from=$("from").value,full=$("full").checked,to=full?($("to").value||from):from,reason=$("rs2").value.trim();
@@ -340,6 +353,13 @@ $("save").onclick=async()=>{
   try{await putItems(u,[...items(u),it]);$("rs2").value="";toast(t("tSent"))}catch(e){toast(t("tFail"))}};
 $("hist").onclick=async e=>{const id=e.target.dataset.rm;if(!id||!confirm(t("confirmCancel")))return;
   try{await putItems(S.view,items(S.view).filter(i=>i.id!==id));toast(t("tCancelled"))}catch(x){toast(t("tFail"))}};
+$("adjSave").onclick=async()=>{
+  const u=S.view,y=S.year,e=S.emps[u];if(!S.admin||!e)return;
+  const adj=JSON.parse(JSON.stringify(e.adj||{}));adj[y]=adj[y]||{};
+  for(const k of ["AL","MC","BUSL"]){const v=parseFloat($("ad"+k).value);if(isNaN(v))return toast(t("adjBad"));
+    adj[y][k]=Math.round((adjH(u,k,y)+(v*DAY-remaining(u,k,y)))*1e4)/1e4}
+  adj[y].at=Date.now();
+  try{await setDoc(doc(db,"employees",u),{...e,adj});toast(t("adjOk"))}catch(x){toast(t("tFail"))}};
 $("admin").onclick=async e=>{
   const tg=e.target;
   if(tg.id==="saveCfg"){const al=[];let bad=false;
