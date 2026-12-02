@@ -36,6 +36,11 @@ button.s{min-height:32px;padding:3px 10px;font-size:13px}button.d{color:var(--ba
 th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}th{color:var(--mut);font-weight:500;font-size:13px}td.r{white-space:normal;min-width:160px}
 .tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;border:1px solid var(--c);color:var(--c)}
 .empty{color:var(--mut);padding:10px 2px}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(98px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);min-width:720px}
+.calh{background:var(--card);text-align:center;font-size:12px;color:var(--mut);padding:4px}
+.cd{background:var(--card);min-height:86px;padding:4px;font-size:12px}.cd.o{background:var(--bg)}.cd.td{outline:2px solid var(--pri);outline-offset:-2px}
+.cd b{font-weight:600}.cc{display:block;margin-top:2px;padding:1px 5px;border-radius:4px;border-left:3px solid var(--c);background:var(--bg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sumc{display:inline-block;margin:4px 8px 0 0;padding:2px 10px;border:1px solid var(--line);border-radius:99px;font-size:13px}
 .dk{display:inline-flex;align-items:center;gap:3px;margin:0 8px 0 0;color:var(--ink)}.dk input{width:auto;min-height:0}
 #login{max-width:380px;margin:50px auto}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
@@ -60,6 +65,7 @@ th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-spac
     <div id="pick" hidden style="min-width:200px"><label for="sel" style="margin-top:0" data-i="viewing"></label><select id="sel"></select></div>
     <button id="chpw" class="s" data-i="chpw"></button><button id="out" class="s" data-i="out"></button></div></div>
 <div id="nop" class="card" hidden></div>
+<div id="cal" class="card" hidden></div>
 <div id="app" hidden>
   <div class="head" style="margin-bottom:10px"><h2 style="margin:0" data-i="balT"></h2><div style="width:140px"><label for="yr" style="margin-top:0" data-i="year"></label><select id="yr"></select></div></div>
   <div class="bal" id="bal"></div>
@@ -83,6 +89,7 @@ th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-spac
 <div id="admin" class="card" hidden></div>
 </div>
 </main>
+<p style="text-align:center;font-size:11px;color:var(--mut);margin:0 0 20px">build 2026-12-02 · calendar</p>
 <div class="toast" id="toast"></div>
 
 <script type="module">
@@ -196,6 +203,10 @@ thId:["ID","รหัส","အမှတ်"],thName:["Name","ชื่อ","အ�
 save:["Save","บันทึก","သိမ်းရန်"],
 tName:["Name cannot be empty","ชื่อต้องไม่ว่าง","အမည်ဗလာမဖြစ်ရ"],
 tSaved:["Saved","บันทึกแล้ว","သိမ်းပြီး"],
+calT:["Leave calendar (all employees)","ปฏิทินวันลา (ทุกคน)","ခွင့်ပြက္ခဒိန် (ဝန်ထမ်းအားလုံး)"],
+calToday:["Today","วันนี้","ယနေ့"],
+calSum:["Total this month","รวมเดือนนี้","ဤလစုစုပေါင်း"],
+calNone:["No one is on leave this month","เดือนนี้ไม่มีใครลา","ဤလတွင် ခွင့်ယူသူမရှိပါ"],
 noEmps:["No employees yet","ยังไม่มีพนักงาน","ဝန်ထမ်းမရှိသေးပါ"],
 adjT:["Set latest balance (admin only)","กรอกวันลาคงเหลือล่าสุด (เฉพาะผู้ดูแล)","နောက်ဆုံးကျန်ခွင့်သတ်မှတ်ရန် (စီမံခန့်ခွဲသူသာ)"],
 adjSub:["Enter the remaining days for the selected year. Later leave and AL accruals continue from this number.","กรอกจำนวนวันที่เหลือของปีที่เลือก การลาและ AL ที่เข้าหลังจากนี้จะคิดต่อจากตัวเลขนี้","ရွေးထားသောနှစ်၏ ကျန်ရက်ကိုထည့်ပါ။ နောက်ပိုင်းခွင့်နှင့် AL ရရှိမှုများကို ဤကိန်းဂဏန်းမှ ဆက်တွက်မည်။"],
@@ -211,7 +222,7 @@ const t=(k,...a)=>{const r=L[k];let s=r?(r[LI[lang]]||r[0]):k;a.forEach((v,i)=>s
 const DAY=8,MIN=2,CARRY=9*DAY,QUOTA={MC:30*DAY,BUSL:3*DAY};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const S={emps:{},leaves:{},cfg:{off:"0"},me:null,admin:false,view:null,year:new Date().getFullYear(),unsub:[]};
+const S={emps:{},leaves:{},cfg:{off:"0"},me:null,admin:false,view:null,year:new Date().getFullYear(),unsub:[],cal:new Date(new Date().getFullYear(),new Date().getMonth(),1)};
 const NOW=new Date();
 const toast=m=>{const e=$("toast");e.textContent=m;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2400)};
 const fmtD=iso=>{const[y,m,d]=iso.split("-");return`${+d}/${+m}/${lang==="th"?+y+543:+y}`};
@@ -272,9 +283,32 @@ function render(){
   $("pick").hidden=!(S.admin&&ids.length);
   $("sel").innerHTML=ids.map(id=>`<option value="${esc(id)}">${esc(S.emps[id].name)}${id===S.me?" (me)":""}</option>`).join("");if(S.view)$("sel").value=S.view;
   const e=S.emps[S.view];$("who").textContent=e?`${e.name} · ${t("startedOn",e.start?fmtD(e.start):"-")}${S.admin?" · "+t("adminTag"):""}`:(S.admin?t("adminTag"):"");
-  if(S.view){const ys=new Set([NOW.getFullYear(),S.year]);items(S.view).forEach(i=>ys.add(+i.from.slice(0,4)));
-    $("yr").innerHTML=[...ys].sort((a,b)=>b-a).map(y=>`<option>${y}</option>`).join("");$("yr").value=S.year;renderBal();renderAdj();renderHist();calc()}
-  renderAdmin();
+  try{if(S.view){const ys=new Set([NOW.getFullYear(),S.year]);items(S.view).forEach(i=>ys.add(+i.from.slice(0,4)));
+    $("yr").innerHTML=[...ys].sort((a,b)=>b-a).map(y=>`<option>${y}</option>`).join("");$("yr").value=S.year;renderBal();renderAdj();renderHist();calc()}}catch(e){console.error(e);toast("Error: "+e.message)}
+  try{renderAdmin()}catch(e){console.error(e)}
+  try{renderCal()}catch(e){console.error(e);const b=$("cal");b.hidden=false;b.textContent="Calendar error: "+e.message}
+}
+function renderCal(){
+  const box=$("cal");box.hidden=!S.admin;if(!S.admin)return;
+  const y=S.cal.getFullYear(),m=S.cal.getMonth(),first=new Date(y,m,1),dim=new Date(y,m+1,0).getDate(),day={},tot={};
+  Object.entries(S.leaves).forEach(([uid,v])=>{const off=offOf(uid),nm=(S.emps[uid]||{}).name||"?";
+    (v.items||[]).forEach(i=>{let d=new Date(i.from+"T00:00:00");const e=new Date(i.to+"T00:00:00");
+      for(;d<=e;d.setDate(d.getDate()+1)){
+        if(d.getFullYear()!==y||d.getMonth()!==m)continue;
+        if(i.full&&off.includes(String(d.getDay())))continue;
+        const k=d.getDate(),h=i.full?DAY:i.hours;
+        (day[k]=day[k]||[]).push({nm,type:i.type,txt:i.full?"":" "+i.st+"–"+i.en,reason:i.reason});
+        tot[nm]=(tot[nm]||0)+h}})});
+  let cells=DNS[lang].map(n=>`<div class="calh">${esc(n)}</div>`).join("")+'<div class="cd o"></div>'.repeat(first.getDay());
+  for(let k=1;k<=dim;k++){
+    const td=y===NOW.getFullYear()&&m===NOW.getMonth()&&k===NOW.getDate();
+    cells+=`<div class="cd${td?" td":""}"><b>${k}</b>`+(day[k]||[]).sort((a,b)=>a.nm.localeCompare(b.nm)).map(x=>`<span class="cc" style="--c:var(--${x.type})" title="${esc(x.nm+" – "+x.reason)}">${esc(x.nm)} · ${x.type==="OT"?t("tOT"):x.type}${esc(x.txt)}</span>`).join("")+"</div>";
+  }
+  const lbl=first.toLocaleDateString({en:"en-US",th:"th-TH",my:"my-MM"}[lang],{month:"long",year:"numeric"});
+  const names=Object.keys(tot).sort((a,b)=>a.localeCompare(b));
+  box.innerHTML=`<div class="head" style="margin-bottom:10px"><h2 style="margin:0">${t("calT")}</h2><div style="display:flex;gap:6px;align-items:center"><button class="s" data-cm="-1">‹</button><b style="min-width:130px;text-align:center">${esc(lbl)}</b><button class="s" data-cm="1">›</button><button class="s" data-cm="0">${t("calToday")}</button></div></div>
+  <div class="scroll"><div class="calg">${cells}</div></div>
+  <div style="margin-top:10px"><b style="font-size:13px">${t("calSum")}:</b> ${names.length?names.map(n=>`<span class="sumc">${esc(n)} ${fmtH(tot[n])}</span>`).join(""):`<span class="empty">${t("calNone")}</span>`}</div>`;
 }
 function renderAdj(){const c=$("adjCard");c.hidden=!(S.admin&&S.view);if(c.hidden||c.contains(document.activeElement))return;
   ["AL","MC","BUSL"].forEach(k=>$("ad"+k).value=Math.round(remaining(S.view,k,S.year)/DAY*100)/100)}
@@ -377,6 +411,7 @@ $("admin").onclick=async e=>{
   const id=tg.dataset.sv;if(id){const n=document.querySelector(`[data-n="${id}"]`).value.trim(),s=document.querySelector(`[data-s="${id}"]`).value;
     if(!n)return toast(t("tName"));try{await setDoc(doc(db,"employees",id),{...S.emps[id],name:n,start:s,off:[...document.querySelectorAll(`[data-o="${id}"]:checked`)].map(x=>x.value).sort().join("")});toast(t("tSaved"))}catch(x){toast(t("tFail"))}}};
 }
+$("cal").onclick=e=>{const b=e.target.closest("[data-cm]");if(!b)return;const v=b.dataset.cm;S.cal=v==="0"?new Date(NOW.getFullYear(),NOW.getMonth(),1):new Date(S.cal.getFullYear(),S.cal.getMonth()+Number(v),1);renderCal()};
 applyLang();
 </script>
 </body>
