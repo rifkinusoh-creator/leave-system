@@ -76,7 +76,6 @@ details.sec:not(.card){margin-bottom:16px}
 <div id="app" hidden>
   <div style="width:140px;margin-bottom:10px"><label for="yr" style="margin-top:0" data-i="year"></label><select id="yr"></select></div>
   <details class="sec" data-sec="bal" open><summary data-i="balT"></summary><div class="bal" id="bal"></div></details>
-  <details class="card sec" data-sec="led" open><summary data-i="ledT"></summary><div class="scroll"><table id="led"></table></div></details>
   <details class="card sec" id="adjCard" data-sec="adj" open hidden><summary data-i="adjT"></summary><p class="sub" style="margin:0 0 4px" data-i="adjSub"></p>
     <div class="row"><div><label for="adAL" data-i="tAL"></label><input id="adAL" type="number" step="0.25"></div><div><label for="adMC" data-i="tMC"></label><input id="adMC" type="number" step="0.25"></div><div><label for="adBUSL" data-i="tBUSL"></label><input id="adBUSL" type="number" step="0.25"></div></div>
     <div style="margin-top:12px"><button class="p" id="adjSave" data-i="adjSave"></button></div></details>
@@ -95,6 +94,7 @@ details.sec:not(.card){margin-bottom:16px}
   <details class="card sec" data-sec="hist" open><summary data-i="histT"></summary><div class="scroll"><table id="hist"></table></div></details>
 </div>
 <div id="admin" hidden></div>
+<details class="card sec" id="ledCard" data-sec="led" open hidden><summary data-i="ledT"></summary><div class="scroll"><table id="led"></table></div></details>
 </div>
 </main>
 <p style="text-align:center;font-size:11px;color:var(--mut);margin:0 0 20px">build 2026-12-02 · sections</p>
@@ -293,7 +293,7 @@ function render(){
   const ids=Object.keys(S.emps);
   if(!S.view||!S.emps[S.view])S.view=S.emps[S.me]?S.me:ids[0]||null;
   $("nop").textContent=t("nop",S.me);$("nop").hidden=!!S.view||S.admin;
-  $("app").hidden=!S.view;$("formCard").hidden=!(S.view&&canWrite(S.view));
+  $("app").hidden=!S.view;$("ledCard").hidden=!S.view;$("formCard").hidden=!(S.view&&canWrite(S.view));
   $("pick").hidden=!(S.admin&&ids.length);
   $("sel").innerHTML=ids.map(id=>`<option value="${esc(id)}">${esc(S.emps[id].name)}${id===S.me?" (me)":""}</option>`).join("");if(S.view)$("sel").value=S.view;
   const e=S.emps[S.view];$("who").textContent=e?`${e.name} · ${t("startedOn",e.start?fmtD(e.start):"-")}${S.admin?" · "+t("adminTag"):""}`:(S.admin?t("adminTag"):"");
