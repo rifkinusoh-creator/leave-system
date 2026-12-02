@@ -36,6 +36,13 @@ button.s{min-height:32px;padding:3px 10px;font-size:13px}button.d{color:var(--ba
 th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}th{color:var(--mut);font-weight:500;font-size:13px}td.r{white-space:normal;min-width:160px}
 .tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;border:1px solid var(--c);color:var(--c)}
 .empty{color:var(--mut);padding:10px 2px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+details.sec>summary{cursor:pointer;font-weight:600;font-size:16px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:28px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"▾";color:var(--mut)}
+details.sec[open]>summary::after{content:"▴"}
+details.sec[open]>summary{margin-bottom:10px}
+details.sec:not(.card){margin-bottom:16px}
 .calg{display:grid;grid-template-columns:repeat(7,minmax(98px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);min-width:720px}
 .calh{background:var(--card);text-align:center;font-size:12px;color:var(--mut);padding:4px}
 .cd{background:var(--card);min-height:86px;padding:4px;font-size:12px}.cd.o{background:var(--bg)}.cd.td{outline:2px solid var(--pri);outline-offset:-2px}
@@ -67,12 +74,13 @@ th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-spac
 <div id="nop" class="card" hidden></div>
 <div id="cal" class="card" hidden></div>
 <div id="app" hidden>
-  <div class="head" style="margin-bottom:10px"><h2 style="margin:0" data-i="balT"></h2><div style="width:140px"><label for="yr" style="margin-top:0" data-i="year"></label><select id="yr"></select></div></div>
-  <div class="bal" id="bal"></div>
-  <div class="card" id="adjCard" hidden><h2 data-i="adjT"></h2><p class="sub" style="margin:0 0 4px" data-i="adjSub"></p>
+  <div style="width:140px;margin-bottom:10px"><label for="yr" style="margin-top:0" data-i="year"></label><select id="yr"></select></div>
+  <details class="sec" data-sec="bal" open><summary data-i="balT"></summary><div class="bal" id="bal"></div></details>
+  <details class="card sec" data-sec="led" open><summary data-i="ledT"></summary><div class="scroll"><table id="led"></table></div></details>
+  <details class="card sec" id="adjCard" data-sec="adj" open hidden><summary data-i="adjT"></summary><p class="sub" style="margin:0 0 4px" data-i="adjSub"></p>
     <div class="row"><div><label for="adAL" data-i="tAL"></label><input id="adAL" type="number" step="0.25"></div><div><label for="adMC" data-i="tMC"></label><input id="adMC" type="number" step="0.25"></div><div><label for="adBUSL" data-i="tBUSL"></label><input id="adBUSL" type="number" step="0.25"></div></div>
-    <div style="margin-top:12px"><button class="p" id="adjSave" data-i="adjSave"></button></div></div>
-  <div class="card" id="formCard"><h2 data-i="formT"></h2>
+    <div style="margin-top:12px"><button class="p" id="adjSave" data-i="adjSave"></button></div></details>
+  <details class="card sec" id="formCard" data-sec="form" open><summary data-i="formT"></summary>
     <div class="two"><div>
       <label for="type" data-i="type"></label>
       <select id="type"><option value="AL" data-i="tAL"></option><option value="MC" data-i="tMC"></option><option value="UL" data-i="tUL"></option><option value="BUSL" data-i="tBUSL"></option><option value="OT" data-i="tOT"></option></select>
@@ -83,13 +91,13 @@ th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-spac
       <label for="rs2" data-i="reason"></label><textarea id="rs2" data-ip="reasonPh"></textarea>
       <div class="info" id="calc"></div>
       <div style="margin-top:12px"><button class="p" id="save" data-i="submit"></button></div>
-    </div></div></div>
-  <div class="card"><h2 data-i="histT"></h2><div class="scroll"><table id="hist"></table></div></div>
+    </div></div></details>
+  <details class="card sec" data-sec="hist" open><summary data-i="histT"></summary><div class="scroll"><table id="hist"></table></div></details>
 </div>
-<div id="admin" class="card" hidden></div>
+<div id="admin" hidden></div>
 </div>
 </main>
-<p style="text-align:center;font-size:11px;color:var(--mut);margin:0 0 20px">build 2026-12-02 · calendar</p>
+<p style="text-align:center;font-size:11px;color:var(--mut);margin:0 0 20px">build 2026-12-02 · sections</p>
 <div class="toast" id="toast"></div>
 
 <script type="module">
@@ -207,6 +215,10 @@ calT:["Leave calendar (all employees)","ปฏิทินวันลา (ท�
 calToday:["Today","วันนี้","ယနေ့"],
 calSum:["Total this month","รวมเดือนนี้","ဤလစုစုပေါင်း"],
 calNone:["No one is on leave this month","เดือนนี้ไม่มีใครลา","ဤလတွင် ခွင့်ယူသူမရှိပါ"],
+ledT:["AL accrual by month","AL ที่เข้าแต่ละเดือน","လစဉ် AL ရရှိမှု"],
+ledM:["Month","เดือน","လ"],ledE:["Earned","เข้า","ရရှိ"],ledU:["Used","ใช้ไป","သုံးပြီး"],ledB:["Balance","คงเหลือ","ကျန်"],
+ledCarry:["Carried in from last year","ยกมาจากปีก่อน","ယခင်နှစ်မှ ယူဆောင်လာ"],ledAdj:["Admin adjustment","ผู้ดูแลปรับยอด","စီမံခန့်ခွဲသူညှိချက်"],ledTot:["Total","รวม","စုစုပေါင်း"],
+secCfg:["Rules & settings","กฎและการตั้งค่า","စည်းမျဉ်းနှင့် ဆက်တင်"],
 noEmps:["No employees yet","ยังไม่มีพนักงาน","ဝန်ထမ်းမရှိသေးပါ"],
 adjT:["Set latest balance (admin only)","กรอกวันลาคงเหลือล่าสุด (เฉพาะผู้ดูแล)","နောက်ဆုံးကျန်ခွင့်သတ်မှတ်ရန် (စီမံခန့်ခွဲသူသာ)"],
 adjSub:["Enter the remaining days for the selected year. Later leave and AL accruals continue from this number.","กรอกจำนวนวันที่เหลือของปีที่เลือก การลาและ AL ที่เข้าหลังจากนี้จะคิดต่อจากตัวเลขนี้","ရွေးထားသောနှစ်၏ ကျန်ရက်ကိုထည့်ပါ။ နောက်ပိုင်းခွင့်နှင့် AL ရရှိမှုများကို ဤကိန်းဂဏန်းမှ ဆက်တွက်မည်။"],
@@ -215,6 +227,7 @@ adjOk:["Balance updated","อัปเดตยอดคงเหลือแล
 adjBad:["Enter valid numbers","กรอกตัวเลขให้ถูกต้อง","မှန်ကန်သောကိန်းဂဏန်းထည့်ပါ"],
 adjd:["Admin adjustment {0}","ผู้ดูแลปรับ {0}","စီမံခန့်ခွဲသူညှိ {0}"]
 };
+let OPEN={};try{OPEN=JSON.parse(localStorage.getItem("open")||"{}")}catch(e){}
 const LI={en:0,th:1,my:2},DNS={en:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],th:["อา","จ","อ","พ","พฤ","ศ","ส"],my:["တနင်္ဂနွေ","တနင်္လာ","အင်္ဂါ","ဗုဒ္ဓဟူး","ကြာသပတေး","သောကြာ","စနေ"]};
 let lang="en";try{const l=localStorage.getItem("lang");if(LI[l]!==undefined)lang=l}catch(e){}
 const t=(k,...a)=>{const r=L[k];let s=r?(r[LI[lang]]||r[0]):k;a.forEach((v,i)=>s=s.split("{"+i+"}").join(v));return s};
@@ -222,7 +235,7 @@ const t=(k,...a)=>{const r=L[k];let s=r?(r[LI[lang]]||r[0]):k;a.forEach((v,i)=>s
 const DAY=8,MIN=2,CARRY=9*DAY,QUOTA={MC:30*DAY,BUSL:3*DAY};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const S={emps:{},leaves:{},cfg:{off:"0"},me:null,admin:false,view:null,year:new Date().getFullYear(),unsub:[],cal:new Date(new Date().getFullYear(),new Date().getMonth(),1)};
+const S={emps:{},leaves:{},cfg:{off:"0"},me:null,admin:false,view:null,year:new Date().getFullYear(),open:OPEN,unsub:[],cal:new Date(new Date().getFullYear(),new Date().getMonth(),1)};
 const NOW=new Date();
 const toast=m=>{const e=$("toast");e.textContent=m;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2400)};
 const fmtD=iso=>{const[y,m,d]=iso.split("-");return`${+d}/${+m}/${lang==="th"?+y+543:+y}`};
@@ -260,19 +273,20 @@ function renderHist(){
   $("hist").innerHTML=rs.length?`<tr><th>${t("hType")}</th><th>${t("hDates")}</th><th>${t("hTime")}</th><th>${t("hDur")}</th><th>${t("hReason")}</th><th></th></tr>`+rs.map(i=>
    `<tr><td><span class="tag" style="--c:var(--${i.type})">${i.type==="OT"?t("tOT"):esc(i.type)}</span></td><td>${fmtD(i.from)}${i.to!==i.from?" – "+fmtD(i.to):""}</td><td>${i.full?t("fullDay"):esc(i.st)+"–"+esc(i.en)}</td><td>${fmtH(i.hours)}</td><td class="r">${esc(i.reason)}</td><td>${canWrite(u)?`<button class="s d" data-rm="${esc(i.id)}">${t("cancel")}</button>`:""}</td></tr>`).join(""):`<tr><td class="empty">${t("noHist")}</td></tr>`;
 }
+const op=k=>S.open[k]===false?"":" open";
 function renderAdmin(){
   const box=$("admin");if(!S.admin){box.hidden=true;return}box.hidden=false;
   const ids=Object.keys(S.emps);
-  box.innerHTML=`<h2>${t("adminT")}</h2>
+  box.innerHTML=`<details class="card sec" data-sec="cfg"${op("cfg")}><summary>${t("secCfg")}</summary>
   <div class="two"><div><label for="ar">${t("alRate")}</label><input id="ar" value="${esc((S.cfg.al||DEF_AL).map(r=>r.from+":"+r.p.join("/")).join(", "))}"><div class="info">${t("alInfo")}</div><label for="ap">${t("probL")}</label><input id="ap" type="number" min="0" value="${S.cfg.prob==null?4:S.cfg.prob}"></div>
   <div><label for="ao">${t("offDef")}</label><select id="ao"><option value="0">${t("oSun")}</option><option value="06">${t("oSS")}</option><option value="">${t("oNone")}</option></select></div></div>
-  <div style="margin:10px 0"><button class="p" id="saveCfg">${t("saveCfg")}</button></div>
-  <h2 style="margin-top:16px">${t("addT")}</h2>
+  <div style="margin:10px 0"><button class="p" id="saveCfg">${t("saveCfg")}</button></div></details>
+  <details class="card sec" data-sec="add"${op("add")}><summary>${t("addT")}</summary>
   <div class="two"><div class="row"><div><label for="nn">${t("nameL")}</label><input id="nn"></div><div><label for="ns">${t("startL")}</label><input id="ns" type="date"></div></div>
   <div class="row"><div><label for="ni">${t("idL")}</label><input id="ni"></div><div><label for="np">${t("pwI")}</label><input id="np"></div></div></div>
   <label>${t("offNew")}</label><div>${dayBoxes("data-no","0")}</div>
-  <div style="margin:10px 0"><button class="p" id="addEmp">${t("createB")}</button></div>
-  <h2 style="margin-top:16px">${t("allT")}</h2><div class="scroll"><table><tr><th>${t("thId")}</th><th>${t("thName")}</th><th>${t("thStart")}</th><th>${t("thOff")}</th><th></th></tr>${ids.map(id=>`<tr><td>${esc(S.emps[id].loginId||"")}</td><td><input data-n="${esc(id)}" value="${esc(S.emps[id].name)}"></td><td><input type="date" data-s="${esc(id)}" value="${esc(S.emps[id].start||"")}"></td><td>${dayBoxes(`data-o="${esc(id)}"`,offOf(id))}</td><td><button class="s" data-sv="${esc(id)}">${t("save")}</button></td></tr>`).join("")||`<tr><td class="empty">${t("noEmps")}</td></tr>`}</table></div>`;
+  <div style="margin:10px 0"><button class="p" id="addEmp">${t("createB")}</button></div></details>
+  <details class="card sec" data-sec="emps"${op("emps")}><summary>${t("allT")}</summary><div class="scroll"><table><tr><th>${t("thId")}</th><th>${t("thName")}</th><th>${t("thStart")}</th><th>${t("thOff")}</th><th></th></tr>${ids.map(id=>`<tr><td>${esc(S.emps[id].loginId||"")}</td><td><input data-n="${esc(id)}" value="${esc(S.emps[id].name)}"></td><td><input type="date" data-s="${esc(id)}" value="${esc(S.emps[id].start||"")}"></td><td>${dayBoxes(`data-o="${esc(id)}"`,offOf(id))}</td><td><button class="s" data-sv="${esc(id)}">${t("save")}</button></td></tr>`).join("")||`<tr><td class="empty">${t("noEmps")}</td></tr>`}</table></div></details>`;
   $("ao").value=S.cfg.off||"";
 }
 function render(){
@@ -284,7 +298,7 @@ function render(){
   $("sel").innerHTML=ids.map(id=>`<option value="${esc(id)}">${esc(S.emps[id].name)}${id===S.me?" (me)":""}</option>`).join("");if(S.view)$("sel").value=S.view;
   const e=S.emps[S.view];$("who").textContent=e?`${e.name} · ${t("startedOn",e.start?fmtD(e.start):"-")}${S.admin?" · "+t("adminTag"):""}`:(S.admin?t("adminTag"):"");
   try{if(S.view){const ys=new Set([NOW.getFullYear(),S.year]);items(S.view).forEach(i=>ys.add(+i.from.slice(0,4)));
-    $("yr").innerHTML=[...ys].sort((a,b)=>b-a).map(y=>`<option>${y}</option>`).join("");$("yr").value=S.year;renderBal();renderAdj();renderHist();calc()}}catch(e){console.error(e);toast("Error: "+e.message)}
+    $("yr").innerHTML=[...ys].sort((a,b)=>b-a).map(y=>`<option>${y}</option>`).join("");$("yr").value=S.year;renderBal();renderLed();renderAdj();renderHist();calc()}}catch(e){console.error(e);toast("Error: "+e.message)}
   try{renderAdmin()}catch(e){console.error(e)}
   try{renderCal()}catch(e){console.error(e);const b=$("cal");b.hidden=false;b.textContent="Calendar error: "+e.message}
 }
@@ -310,6 +324,30 @@ function renderCal(){
   <div class="scroll"><div class="calg">${cells}</div></div>
   <div style="margin-top:10px"><b style="font-size:13px">${t("calSum")}:</b> ${names.length?names.map(n=>`<span class="sumc">${esc(n)} ${fmtH(tot[n])}</span>`).join(""):`<span class="empty">${t("calNone")}</span>`}</div>`;
 }
+function alMonthly(u,y){
+  const e=S.emps[u],arr=Array(12).fill(0);if(!e||!e.start)return arr;const st=new Date(e.start+"T00:00:00");
+  for(let j=1;j<=600;j++){const c=new Date(st.getFullYear(),st.getMonth()+j,1);if(c>NOW)break;if(c.getFullYear()!==y)continue;
+    const m=(c.getFullYear()-st.getFullYear())*12+c.getMonth()-st.getMonth()-(st.getDate()>1?1:0);arr[c.getMonth()]+=alRate(m)*DAY}
+  return arr}
+function usedByMonth(u,ty,y){
+  const arr=Array(12).fill(0),off=offOf(u);
+  items(u).filter(i=>i.type===ty&&+i.from.slice(0,4)===y).forEach(i=>{
+    const fm=+i.from.slice(5,7)-1;if(!i.full){arr[fm]+=i.hours;return}
+    const cnt=Array(12).fill(0);let tot=0;const e=new Date(i.to+"T00:00:00");
+    for(let d=new Date(i.from+"T00:00:00");d<=e;d.setDate(d.getDate()+1)){if(off.includes(String(d.getDay())))continue;cnt[d.getMonth()]++;tot++}
+    if(!tot){arr[fm]+=i.hours;return}
+    cnt.forEach((c,k)=>{arr[k]+=i.hours*c/tot})});
+  return arr}
+function renderLed(){
+  const u=S.view,y=S.year,a=alCalc(u,y),em=alMonthly(u,y),us=usedByMonth(u,"AL",y),adj=adjH(u,"AL",y),loc={en:"en-US",th:"th-TH",my:"my-MM"}[lang];
+  const last=y<NOW.getFullYear()?11:y===NOW.getFullYear()?NOW.getMonth():11;
+  let bal=a.carry,te=0,tu=0;
+  let rows=`<tr><th>${t("ledM")}</th><th class="n">${t("ledE")}</th><th class="n">${t("ledU")}</th><th class="n">${t("ledB")}</th></tr><tr><td>${t("ledCarry")}</td><td class="n">${fmtH(a.carry)}</td><td class="n">–</td><td class="n">${fmtH(bal)}</td></tr>`;
+  if(adj){bal+=adj;rows+=`<tr><td>${t("ledAdj")}</td><td class="n">${sg(adj)}</td><td class="n">–</td><td class="n">${fmtH(bal)}</td></tr>`}
+  for(let m=0;m<=last;m++){bal+=em[m]-us[m];te+=em[m];tu+=us[m];
+    rows+=`<tr><td>${new Date(y,m,1).toLocaleDateString(loc,{month:"long"})}</td><td class="n">${em[m]?"+"+fmtH(em[m]):"–"}</td><td class="n">${us[m]?fmtH(us[m]):"0 "+t("days")}</td><td class="n">${fmtH(bal)}</td></tr>`}
+  rows+=`<tr><th>${t("ledTot")}</th><th class="n">${fmtH(te)}</th><th class="n">${fmtH(tu)}</th><th class="n">${fmtH(bal)}</th></tr>`;
+  $("led").innerHTML=rows}
 function renderAdj(){const c=$("adjCard");c.hidden=!(S.admin&&S.view);if(c.hidden||c.contains(document.activeElement))return;
   ["AL","MC","BUSL"].forEach(k=>$("ad"+k).value=Math.round(remaining(S.view,k,S.year)/DAY*100)/100)}
 function countDays(a,b){if(!a||!b||b<a)return 0;let n=0,d=new Date(a+"T00:00:00");const e=new Date(b+"T00:00:00"),off=offOf(S.view);while(d<=e){if(!off.includes(String(d.getDay())))n++;d.setDate(d.getDate()+1)}return n}
@@ -374,7 +412,7 @@ $("chpw").onclick=async()=>{const p=prompt(t("newPw"));if(!p)return;
 $("type").onchange=calc;$("full").onchange=setMode;
 ["to","st","en"].forEach(i=>$(i).addEventListener("input",calc));
 $("from").addEventListener("input",()=>{if(!$("to").value||$("to").value<$("from").value)$("to").value=$("from").value;calc()});
-$("yr").onchange=()=>{S.year=+$("yr").value;renderBal();renderAdj();renderHist()};
+$("yr").onchange=()=>{S.year=+$("yr").value;renderBal();renderLed();renderAdj();renderHist()};
 $("sel").onchange=()=>{S.view=$("sel").value;render()};
 $("save").onclick=async()=>{
   const u=S.view,type=$("type").value,from=$("from").value,full=$("full").checked,to=full?($("to").value||from):from,reason=$("rs2").value.trim();
@@ -411,6 +449,8 @@ $("admin").onclick=async e=>{
   const id=tg.dataset.sv;if(id){const n=document.querySelector(`[data-n="${id}"]`).value.trim(),s=document.querySelector(`[data-s="${id}"]`).value;
     if(!n)return toast(t("tName"));try{await setDoc(doc(db,"employees",id),{...S.emps[id],name:n,start:s,off:[...document.querySelectorAll(`[data-o="${id}"]:checked`)].map(x=>x.value).sort().join("")});toast(t("tSaved"))}catch(x){toast(t("tFail"))}}};
 }
+document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.dataset&&d.dataset.sec){S.open[d.dataset.sec]=d.open;try{localStorage.setItem("open",JSON.stringify(S.open))}catch(x){}}},true);
+document.querySelectorAll("details[data-sec]").forEach(d=>{if(S.open[d.dataset.sec]===false)d.open=false});
 $("cal").onclick=e=>{const b=e.target.closest("[data-cm]");if(!b)return;const v=b.dataset.cm;S.cal=v==="0"?new Date(NOW.getFullYear(),NOW.getMonth(),1):new Date(S.cal.getFullYear(),S.cal.getMonth()+Number(v),1);renderCal()};
 applyLang();
 </script>
